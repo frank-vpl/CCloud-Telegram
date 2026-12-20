@@ -4,7 +4,7 @@
  */
 
 import { ensure, open, now, hash, seal, PublicError } from './config.js';
-import { one, tx, audit, setValue, setting, notice, localDay, ensureUserCols } from './db.js';
+import { one, tx, audit, setValue, setting, notice, localDay, ensureUserCols, ensureReferrals } from './db.js';
 import {
   digits,
   addCard,
@@ -65,7 +65,8 @@ export function receiptCard(cfg, o, title = '🧾 رسید تازه برای ب�
 async function userCard(db, cfg, id, note = '') {
   const t = now(),
     isAdmin = cfg.admins.includes(Number(id));
-  const [u, dl, limit, orders, agg] = await Promise.all([
+  await ensureReferrals(db);
+  const [u, dl, limit, orders, agg, invited, inviter] = await Promise.all([
     one(db, 'SELECT * FROM users WHERE id=?', [id]),
     one(db, 'SELECT COUNT(*) n FROM downloads WHERE uid=? AND day_key=?', [
       id,
@@ -81,6 +82,12 @@ async function userCard(db, cfg, id, note = '') {
       "SELECT COUNT(*) n,COALESCE(SUM(IF(status='approved',amount,0)),0) bank FROM orders WHERE uid=?",
       [id],
     ),
+    one(
+      db,
+      'SELECT COUNT(*) n,COALESCE(SUM(rewarded),0) done FROM referrals WHERE inviter=?',
+      [id],
+    ).catch(() => ({ n: 0, done: 0 })),
+    one(db, 'SELECT inviter,rewarded FROM referrals WHERE invitee=?', [id]).catch(() => null),
   ]);
   const vip = Boolean(u && u.until_at > t);
   const left = vip ? Math.ceil((u.until_at - t) / 86400) : 0;
@@ -108,6 +115,18 @@ async function userCard(db, cfg, id, note = '') {
       '\n🗓 عضویت: ' + dateText(u.joined_at, cfg) + '\n👀 آخرین بازدید: ' + dateText(u.seen_at, cfg);
     text += '\n⬇️ دریافت امروز: ' + num(dl.n) + ' از ' + num(limit) + ' عنوان';
     text += '\n🧾 سفارش‌ها: ' + num(agg.n) + ' · خرید تأییدشده: ' + num(agg.bank) + ' تومان';
+    text +=
+      '\n🎁 دعوت‌شده‌ها: ' +
+      num(invited.n) +
+      ' نفر · تأییدشده: ' +
+      num(invited.done) +
+      ' نفر';
+    if (inviter)
+      text +=
+        '\n👥 دعوت‌کننده: <code>' +
+        inviter.inviter +
+        '</code>' +
+        (inviter.rewarded ? ' (تأییدشده)' : ' (در انتظار عضویت کانال)');
     if (orders.length)
       text +=
         '\nآخرین سفارش‌ها:\n' +
