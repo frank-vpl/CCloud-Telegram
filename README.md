@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/ccloud-profile.png" width="140" alt="CCloud logo">
+<img src="assets/logo.png" width="140" alt="CCloud logo">
 
 # 🎬 CCloud Telegram Bot
 
@@ -18,7 +18,6 @@ a full button-driven admin panel, and automatic payments by bank card and TON
 **[📱 Android App](https://github.com/frank-vpl/CCloud-Android)** ·
 **[💻 Windows, Linux & macOS App](https://github.com/frank-vpl/CCloud-GUI)**
 
-<img src="assets/ccloud-description-1280.png" width="640" alt="CCloud">
 
 </div>
 
