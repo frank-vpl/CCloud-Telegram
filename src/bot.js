@@ -15,6 +15,7 @@ import {
   tonWallet,
   tonText,
   payMethods,
+  referralTerms,
 } from './billing.js';
 import { admin, statusText } from './admin.js';
 import { makeCode } from './shop.js';
@@ -108,6 +109,8 @@ async function channelMember(c) {
 // A referral counts only after the invited friend joins the required channels;
 // then the inviter receives 5 free subscription days.
 async function rewardReferral(c) {
+  const terms = await referralTerms(c.db);
+  if (!terms.enabled || terms.joinDays <= 0) return;
   await ensureReferrals(c.db);
   const ref = await one(
     c.db,
@@ -125,13 +128,15 @@ async function rewardReferral(c) {
     await q.query('UPDATE referrals SET rewarded=1 WHERE invitee=?', [c.uid]);
     await q.query('UPDATE users SET until_at=GREATEST(until_at,?)+? WHERE id=?', [
       now(),
-      86400 * 5,
+      86400 * terms.joinDays,
       row.inviter,
     ]);
     await notice(
       q,
       row.inviter,
-      '🎁 دوست دعوت‌شده‌ات عضو کانال شد و ۵ روز اشتراک رایگان به حسابت اضافه شد.',
+      '🎁 دوست دعوت‌شده‌ات عضو کانال شد و ' +
+        terms.joinDays +
+        ' روز اشتراک رایگان به حسابت اضافه شد.',
     );
   });
 }
@@ -441,7 +446,12 @@ export function createBot({ db, cfg, tg, me, catalog }) {
         return await admin(c, 'user ' + text);
       if (verb === 'start') {
         const ref = arg.match(/^ref_(\d{5,16})$/);
-        if (ref && Number(ref[1]) !== uid && person.joined_at >= now() - 300) {
+        if (
+          ref &&
+          Number(ref[1]) !== uid &&
+          person.joined_at >= now() - 300 &&
+          (await referralTerms(db)).enabled
+        ) {
           await ensureReferrals(db);
           await db
             .query('INSERT IGNORE INTO referrals(invitee,inviter,created) VALUES(?,?,?)', [
@@ -698,6 +708,12 @@ export function createBot({ db, cfg, tg, me, catalog }) {
       if (cmd === 'countries') return await countryPicker(c, asPage(x));
       if (cmd === 'q') return await browse(c, 'search', 0, asPage(y), '', x, z || 'all');
       if (cmd === 'referral') {
+        const terms = await referralTerms(db);
+        if (!terms.enabled)
+          return await send('🎁 سیستم دعوت از دوستان در حال حاضر غیرفعال است.', [
+            [b('👤 حساب من', 'account')],
+            home,
+          ]);
         await ensureReferrals(db);
         const stats = await one(
           db,
@@ -710,7 +726,11 @@ export function createBot({ db, cfg, tg, me, catalog }) {
         return await send(
           '🎁 <b>دعوت از دوستان</b>\n━━━━━━━━━━━━━━\nلینک دعوتت رو برای دوستات بفرست:\n<code>' +
             inviteLink +
-            '</code>\n\n✅ هر دوستی که با لینکت وارد ربات بشه و عضو کانال بشه، <b>۵ روز اشتراک رایگان</b> می‌گیری.\n⭐ هر بار دوستت اشتراک بخره، <b>۱۵ روز</b> دیگه به اشتراکت اضافه می‌شه.\n\n👥 دعوت‌شده‌ها: ' +
+            '</code>\n\n✅ هر دوستی که با لینکت وارد ربات بشه و عضو کانال بشه، <b>' +
+            num(terms.joinDays) +
+            ' روز اشتراک رایگان</b> می‌گیری.\n⭐ هر بار دوستت اشتراک بخره، <b>' +
+            num(terms.buyDays) +
+            ' روز</b> دیگه به اشتراکت اضافه می‌شه.\n\n👥 دعوت‌شده‌ها: ' +
             num(stats.n) +
             ' · تأییدشده: ' +
             num(stats.done),

@@ -117,6 +117,15 @@ export async function payMethods(db) {
   const [card, ton] = await Promise.all([setting(db, 'pay_card'), setting(db, 'pay_ton')]);
   return { card: card !== '0', ton: ton !== '0' };
 }
+export async function referralTerms(db) {
+  const [enabled, joinDays, buyDays] = await Promise.all([
+    setting(db, 'ref_enabled'),
+    setting(db, 'ref_join_days'),
+    setting(db, 'ref_buy_days'),
+  ]);
+  const days = (v, d) => Math.min(3660, Math.max(0, Number(v) || d));
+  return { enabled: enabled !== '0', joinDays: days(joinDays, 5), buyDays: days(buyDays, 15) };
+}
 export async function favTerms(db) {
   const [price, pack] = await Promise.all([setting(db, 'fav_price'), setting(db, 'fav_pack')]);
   return {
@@ -179,21 +188,22 @@ async function credit(q, o, actor, ref) {
       o.uid,
       '✅ اشتراک ' + o.days + ' روزه فعال شد.\nکد خرید ' + o.id + '\n/account',
     );
-    // Referral bonus: every subscription purchase adds 15 days to the inviter
+    // Referral bonus: every subscription purchase adds days to the inviter
+    const refTerms = await referralTerms(q);
     await ensureReferrals(q);
     const ref = await one(q, 'SELECT inviter FROM referrals WHERE invitee=?', [o.uid]).catch(
       () => null,
     );
-    if (ref && Number(ref.inviter) !== Number(o.uid)) {
+    if (refTerms.enabled && refTerms.buyDays > 0 && ref && Number(ref.inviter) !== Number(o.uid)) {
       await q.query('UPDATE users SET until_at=GREATEST(until_at,?)+? WHERE id=?', [
         t,
-        86400 * 15,
+        86400 * refTerms.buyDays,
         ref.inviter,
       ]);
       await notice(
         q,
         ref.inviter,
-        '🎁 دوست دعوت‌شده‌ات اشتراک خرید و ۱۵ روز به اشتراکت اضافه شد.',
+        '🎁 دوست دعوت‌شده‌ات اشتراک خرید و ' + refTerms.buyDays + ' روز به اشتراکت اضافه شد.',
       );
     }
   }

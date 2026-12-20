@@ -15,6 +15,7 @@ import {
   tonWallet,
   tonText,
   payMethods,
+  referralTerms,
 } from './billing.js';
 import { button as b, esc, num, dateText } from './telegram.js';
 
@@ -188,6 +189,10 @@ const prompts = {
     '💎 قیمت این طرح به تون را بفرست، مثلاً <code>0.5</code>\nبرای غیرفعال کردن فروش تونی این طرح، <code>0</code> بفرست.',
   fav_ton:
     '💎 مبلغ افزایش ظرفیت علاقه‌مندی به تون را بفرست، مثلاً <code>0.2</code>\nبرای غیرفعال کردن، <code>0</code> بفرست.',
+  ref_join_days:
+    '🎁 با عضویت هر دوست دعوت‌شده در کانال، چند روز اشتراک رایگان به دعوت‌کننده اضافه شود؟ فقط عدد بفرست، مثلاً <code>5</code>',
+  ref_buy_days:
+    '🎁 با هر خرید اشتراک توسط دوست دعوت‌شده، چند روز به اشتراک دعوت‌کننده اضافه شود؟ فقط عدد بفرست، مثلاً <code>15</code>',
   channel_new:
     '📢 <b>کانال اجباری جدید</b>\nاول ربات را مدیر کانال کن، بعد شناسه را بفرست:\n<code>@channelname</code>\nبرای کانال خصوصی: <code>-1001234567890 https://t.me/+INVITE</code>',
 };
@@ -325,6 +330,12 @@ export async function admin(ctx, arg, raw = '') {
         await change('fav_ton', nano, (q) => setValue(q, 'fav_ton', nano));
         return admin(ctx, 'settings');
       }
+      case 'ref_join_days':
+      case 'ref_buy_days': {
+        const days = numIn(3660, 'تعداد روز معتبر بفرست.');
+        await change(pend.a, days, (q) => setValue(q, pend.a, days));
+        return admin(ctx, 'settings');
+      }
       case 'channel_new':
         return admin(ctx, 'channel ' + text);
       default:
@@ -415,6 +426,7 @@ export async function admin(ctx, arg, raw = '') {
     const wallet = await tonWallet(db),
       favTon = Number(await setting(db, 'fav_ton')) || 0;
     const pay = await payMethods(db);
+    const ref = await referralTerms(db);
     return send(
       '⚙️ <b>تنظیمات</b>\n━━━━━━━━━━━━━━\n⬇️ سهمیهٔ روزانهٔ رایگان: <b>' +
         num(limit) +
@@ -455,6 +467,17 @@ export async function admin(ctx, arg, raw = '') {
         ],
         [
           b(
+            (ref.enabled ? '🟢' : '⚪') + ' سیستم دعوت از دوستان',
+            'a:reftoggle',
+            ref.enabled ? 'success' : undefined,
+          ),
+        ],
+        [
+          b('🎁 روزهای عضویت دوست: ' + num(ref.joinDays), 'a:input ref_join_days'),
+          b('🎁 روزهای خرید دوست: ' + num(ref.buyDays), 'a:input ref_buy_days'),
+        ],
+        [
+          b(
             paused ? '▶️ ادامهٔ سرویس' : '⏸ توقف موقت دریافت لینک',
             'a:pause ' + (paused ? 0 : 1),
             paused ? 'success' : 'danger',
@@ -468,6 +491,13 @@ export async function admin(ctx, arg, raw = '') {
     ensure(['card', 'ton'].includes(x));
     const pay = await payMethods(db);
     await change('pay_' + x, pay[x] ? 0 : 1, (q) => setValue(q, 'pay_' + x, pay[x] ? '0' : '1'));
+    return admin(ctx, 'settings');
+  }
+  if (cmd === 'reftoggle') {
+    const ref = await referralTerms(db);
+    await change('ref_enabled', ref.enabled ? 0 : 1, (q) =>
+      setValue(q, 'ref_enabled', ref.enabled ? '0' : '1'),
+    );
     return admin(ctx, 'settings');
   }
   if (cmd === 'pause' || cmd === 'limit') {
