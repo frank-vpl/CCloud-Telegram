@@ -161,6 +161,28 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now ccloud-bot
 ```
 
+### 🔄 Running with PM2
+
+If you prefer [PM2](https://pm2.keymetrics.io) instead of systemd:
+
+```bash
+npm install -g pm2
+pm2 start src/main.js --name ccloud-bot --env production
+pm2 save
+pm2 startup   # follow the printed command to start on boot
+```
+
+Useful PM2 commands:
+
+```bash
+pm2 status            # process status
+pm2 logs ccloud-bot   # live logs
+pm2 restart ccloud-bot
+pm2 stop ccloud-bot
+```
+
+> The bot already runs its own cluster workers, so a single PM2 process is enough — do not use PM2 cluster mode (`-i`) for it.
+
 ---
 
 ## 🧩 Architecture
@@ -215,6 +237,13 @@ Favorites move between the bot and the Android app through the `CCloud-favorites
 ---
 
 <div align="center">
+
+## 📄 License
+
+Released under the [MIT License](LICENSE) © 2026 Hossein Pira.
+The Vazirmatn font is licensed separately under the [SIL Open Font License 1.1](fonts/OFL.txt).
+
+---
 
 Made with ❤️ for Persian speakers
 
