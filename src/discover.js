@@ -20,9 +20,9 @@ export const buyLink = (cfg) => link('💳 خرید اشتراک', cfg.shop, 'su
 export const shopRows = (cfg) =>
   cfg.shop ? [[b('💳 خرید اشتراک', 'buy', 'success'), b('🔑 کد ورود', 'code')]] : [];
 export const navigation = [
-  b('⌂ خانه', 'home'),
-  b('🔎 جست‌وجو', 'search'),
   b('👤 حساب من', 'account'),
+  b('🔎 جست‌وجو', 'search'),
+  b('⌂ خانه', 'home'),
 ];
 const selected = (on) => (on ? 'primary' : undefined);
 const types = { m: 'فیلم', s: 'سریال', all: 'همه' };
