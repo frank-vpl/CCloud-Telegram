@@ -14,6 +14,7 @@ import {
   checkTonPayments,
   tonWallet,
   tonText,
+  payMethods,
 } from './billing.js';
 import { admin, statusText } from './admin.js';
 import { makeCode } from './shop.js';
@@ -502,8 +503,11 @@ export function createBot({ db, cfg, tg, me, catalog }) {
         ensure(price > 0, 'افزایش ظرفیت علاقه‌مندی در حال حاضر فعال نیست.');
         const capacity = favCapacity(cfg, c.person);
         if (cmd === 'favbuy') {
-          const cards = await db.query('SELECT id,last4 FROM cards WHERE active=1 ORDER BY id');
-          const favTon = Number(await setting(db, 'fav_ton')) || 0;
+          const pay = await payMethods(db);
+          const cards = pay.card
+            ? await db.query('SELECT id,last4 FROM cards WHERE active=1 ORDER BY id')
+            : [];
+          const favTon = pay.ton ? Number(await setting(db, 'fav_ton')) || 0 : 0;
           ensure(cards.length || favTon > 0, 'فروش در حال حاضر فعال نیست.');
           const rows = cards.map((card) => [b('💳 کارت •••• ' + card.last4, 'favcard:' + card.id)]);
           if (favTon > 0)
@@ -697,8 +701,12 @@ export function createBot({ db, cfg, tg, me, catalog }) {
           const plans = await db
             .query('SELECT id FROM plans WHERE active=1 AND ton_nano>0 LIMIT 1')
             .catch(() => []);
-          const rows = [[link('💳 کارت‌به‌کارت در سایت پرداخت', cfg.shop, 'success')]];
-          if (plans.length) rows.push([b('💎 پرداخت با تون (TON)', 'tonplans', 'primary')]);
+          const pay = await payMethods(db);
+          const rows = [];
+          if (pay.card) rows.push([link('💳 کارت‌به‌کارت در سایت پرداخت', cfg.shop, 'success')]);
+          if (pay.ton && plans.length)
+            rows.push([b('💎 پرداخت با تون (TON)', 'tonplans', 'primary')]);
+          if (!rows.length) rows.push([b('⏸ فروش در حال حاضر غیرفعال است', 'buy')]);
           rows.push([b('شرایط اشتراک', 'terms'), support(c)], home);
           return await send('<b>💳 خرید اشتراک سی‌کلاد</b>\nروش پرداخت را انتخاب کن:', rows);
         }

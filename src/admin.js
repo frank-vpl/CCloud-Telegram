@@ -14,6 +14,7 @@ import {
   favTerms,
   tonWallet,
   tonText,
+  payMethods,
 } from './billing.js';
 import { button as b, esc, num, dateText } from './telegram.js';
 
@@ -413,6 +414,7 @@ export async function admin(ctx, arg, raw = '') {
     const fav = await favTerms(db);
     const wallet = await tonWallet(db),
       favTon = Number(await setting(db, 'fav_ton')) || 0;
+    const pay = await payMethods(db);
     return send(
       '⚙️ <b>تنظیمات</b>\n━━━━━━━━━━━━━━\n⬇️ سهمیهٔ روزانهٔ رایگان: <b>' +
         num(limit) +
@@ -441,6 +443,18 @@ export async function admin(ctx, arg, raw = '') {
         [b('💎 کیف پول تون', 'a:input ton_wallet'), b('💎 مبلغ تونی ظرفیت', 'a:input fav_ton')],
         [
           b(
+            (pay.card ? '🟢' : '⚪') + ' پرداخت کارت‌به‌کارت',
+            'a:paytoggle card',
+            pay.card ? 'success' : undefined,
+          ),
+          b(
+            (pay.ton ? '🟢' : '⚪') + ' پرداخت با تون',
+            'a:paytoggle ton',
+            pay.ton ? 'success' : undefined,
+          ),
+        ],
+        [
+          b(
             paused ? '▶️ ادامهٔ سرویس' : '⏸ توقف موقت دریافت لینک',
             'a:pause ' + (paused ? 0 : 1),
             paused ? 'success' : 'danger',
@@ -449,6 +463,12 @@ export async function admin(ctx, arg, raw = '') {
         back,
       ],
     );
+  }
+  if (cmd === 'paytoggle') {
+    ensure(['card', 'ton'].includes(x));
+    const pay = await payMethods(db);
+    await change('pay_' + x, pay[x] ? 0 : 1, (q) => setValue(q, 'pay_' + x, pay[x] ? '0' : '1'));
+    return admin(ctx, 'settings');
   }
   if (cmd === 'pause' || cmd === 'limit') {
     ensure(cmd === 'pause' ? /^[01]$/.test(x) : okId(x) && Number(x) <= 100);

@@ -5,7 +5,7 @@
 
 import { ensure, now, random, hash, equal, PublicError } from './config.js';
 import { one, rate, tx } from './db.js';
-import { order, readCard, receive } from './billing.js';
+import { order, readCard, receive, payMethods } from './billing.js';
 import { esc, num, dateText } from './telegram.js';
 import { statusText } from './admin.js';
 
@@ -215,6 +215,9 @@ export async function shop(req, res, db, cfg) {
       <form method="post" action="/receipt" enctype="multipart/form-data">${hidden(csrf)}<input type="hidden" name="id" value="${last.id}">
       <label for="file">تصویر رسید، حداکثر ۳ مگابایت</label><input id="file" type="file" name="receipt" accept="image/png,image/jpeg,image/webp" required><button>ارسال برای بررسی</button></form>
       <form method="post" action="/cancel">${hidden(csrf)}<input type="hidden" name="id" value="${last.id}"><button class="out">لغو سفارش</button></form>`;
+    } else if (!(await payMethods(db)).card) {
+      title = 'پرداخت کارت‌به‌کارت غیرفعال است';
+      view = `<article>پرداخت کارت‌به‌کارت در حال حاضر غیرفعال است.</article><p>برای خرید اشتراک از داخل ربات روش دیگری را انتخاب کن.</p>`;
     } else {
       const plans = await db.query('SELECT * FROM plans WHERE active=1 AND toman>0 ORDER BY days');
       const cards = await db.query('SELECT id,last4 FROM cards WHERE active=1 ORDER BY id');

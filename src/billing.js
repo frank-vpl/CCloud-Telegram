@@ -37,6 +37,7 @@ export function readCard(cfg, card) {
   return JSON.parse(open(cfg.key, 'card:' + card.fingerprint, card.details));
 }
 export async function order(db, cfg, uid, planId, cardId) {
+  ensure((await payMethods(db)).card, 'پرداخت کارت‌به‌کارت در حال حاضر غیرفعال است.');
   return tx(db, async (q) => {
     const u = await one(q, 'SELECT banned FROM users WHERE id=? FOR UPDATE', [uid]);
     ensure(u && !u.banned);
@@ -112,6 +113,10 @@ export async function receive(db, cfg, uid, id, b) {
     throw e;
   }
 }
+export async function payMethods(db) {
+  const [card, ton] = await Promise.all([setting(db, 'pay_card'), setting(db, 'pay_ton')]);
+  return { card: card !== '0', ton: ton !== '0' };
+}
 export async function favTerms(db) {
   const [price, pack] = await Promise.all([setting(db, 'fav_price'), setting(db, 'fav_pack')]);
   return {
@@ -124,6 +129,7 @@ export function favCapacity(cfg, person) {
   return (person.until_at > now() ? 50 : 30) + (Number(person.fav_extra) || 0);
 }
 export async function orderFav(db, cfg, uid, cardId) {
+  ensure((await payMethods(db)).card, 'پرداخت کارت‌به‌کارت در حال حاضر غیرفعال است.');
   await ensureUserCols(db);
   const { price, pack } = await favTerms(db);
   ensure(price > 0, 'افزایش ظرفیت علاقه‌مندی در حال حاضر فعال نیست.');
@@ -219,6 +225,7 @@ export async function tonWallet(db) {
   return (await setting(db, 'ton_wallet')) || DEFAULT_TON_WALLET;
 }
 export async function orderTon(db, cfg, uid, kind, refId) {
+  ensure((await payMethods(db)).ton, 'پرداخت با تون در حال حاضر غیرفعال است.');
   await ensureUserCols(db);
   const wallet = await tonWallet(db);
   ensure(/^[EU]Q[A-Za-z0-9_-]{46}$/.test(wallet), 'پرداخت با تون در حال حاضر فعال نیست.');
@@ -231,7 +238,7 @@ export async function orderTon(db, cfg, uid, kind, refId) {
       [uid, now()],
     );
     if (previous) {
-      // Older TON orders without a micro-amount get one right away
+      // سفارش‌های تونی قدیمی بدون مبلغ ریز، همین حالا مبلغ ریز می‌گیرند
       if (
         previous.pay === 'ton' &&
         previous.status === 'open' &&
@@ -271,7 +278,7 @@ export async function orderTon(db, cfg, uid, kind, refId) {
       planId = plan.id;
     }
     const id = random();
-    // Unique micro-amount so the payment is recognized automatically, even without a comment
+    // مبلغ ریز یکتا برای شناسایی خودکار پرداخت، حتی بدون متن تراکنش
     const taken = new Set(
       (
         await q.query(
