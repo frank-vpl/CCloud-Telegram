@@ -210,8 +210,6 @@ const prompts = {
     '💎 مبلغ افزایش ظرفیت علاقه‌مندی به تون را بفرست، مثلاً <code>0.2</code>\nبرای غیرفعال کردن، <code>0</code> بفرست.',
   ref_join_days:
     '🎁 با عضویت هر دوست دعوت‌شده در کانال، چند روز اشتراک رایگان به دعوت‌کننده اضافه شود؟ فقط عدد بفرست، مثلاً <code>5</code>',
-  ref_buy_days:
-    '🎁 با هر خرید اشتراک توسط دوست دعوت‌شده، چند روز به اشتراک دعوت‌کننده اضافه شود؟ فقط عدد بفرست، مثلاً <code>15</code>',
   channel_new:
     '📢 <b>کانال اجباری جدید</b>\nاول ربات را مدیر کانال کن، بعد شناسه را بفرست:\n<code>@channelname</code>\nبرای کانال خصوصی: <code>-1001234567890 https://t.me/+INVITE</code>',
 };
@@ -349,8 +347,7 @@ export async function admin(ctx, arg, raw = '') {
         await change('fav_ton', nano, (q) => setValue(q, 'fav_ton', nano));
         return admin(ctx, 'settings');
       }
-      case 'ref_join_days':
-      case 'ref_buy_days': {
+      case 'ref_join_days': {
         const days = numIn(3660, 'تعداد روز معتبر بفرست.');
         await change(pend.a, days, (q) => setValue(q, pend.a, days));
         return admin(ctx, 'settings');
@@ -493,7 +490,6 @@ export async function admin(ctx, arg, raw = '') {
         ],
         [
           b('🎁 روزهای عضویت دوست: ' + num(ref.joinDays), 'a:input ref_join_days'),
-          b('🎁 روزهای خرید دوست: ' + num(ref.buyDays), 'a:input ref_buy_days'),
         ],
         [
           b(

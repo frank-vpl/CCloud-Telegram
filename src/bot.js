@@ -728,9 +728,7 @@ export function createBot({ db, cfg, tg, me, catalog }) {
             inviteLink +
             '</code>\n\n✅ هر دوستی که با لینکت وارد ربات بشه و عضو کانال بشه، <b>' +
             num(terms.joinDays) +
-            ' روز اشتراک رایگان</b> می‌گیری.\n⭐ هر بار دوستت اشتراک بخره، <b>' +
-            num(terms.buyDays) +
-            ' روز</b> دیگه به اشتراکت اضافه می‌شه.\n\n👥 دعوت‌شده‌ها: ' +
+            ' روز اشتراک رایگان</b> می‌گیری.\n\n👥 دعوت‌شده‌ها: ' +
             num(stats.n) +
             ' · تأییدشده: ' +
             num(stats.done),
