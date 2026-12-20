@@ -915,6 +915,27 @@ export function createBot({ db, cfg, tg, me, catalog }) {
             [b('⌂ خانه', 'home')],
           ],
         );
+      if (!cfg.admins.includes(uid)) {
+        const channels = await db.query("SELECT * FROM channels WHERE state='active'");
+        const missing = [];
+        for (const ch of channels) {
+          const m = await tg
+            .call('getChatMember', { chat_id: ch.id, user_id: uid }, 3500)
+            .catch(() => null);
+          if (
+            m &&
+            !['creator', 'administrator', 'member'].includes(m.status) &&
+            !(m.status === 'restricted' && m.is_member === true)
+          )
+            missing.push([link('عضویت در ' + ch.title.slice(0, 35), ch.join_url)]);
+        }
+        if (missing.length)
+          return await send(
+            '🎬 به سی‌کلاد خوش آمدی! 🍿\n\n🔐 برای استفاده از ربات، ابتدا در کانال ما عضو شو و بعد دکمهٔ بررسی عضویت را بزن.',
+            [...missing, [b('✅ بررسی عضویت', 'home', 'primary')]],
+          );
+        await rewardReferral(c).catch(() => {});
+      }
       return await welcome(c);
     } catch (e) {
       if (e instanceof PublicError) {
