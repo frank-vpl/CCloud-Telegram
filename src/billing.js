@@ -4,7 +4,7 @@
  */
 
 import { ensure, now, random, hash, seal, open, PublicError } from './config.js';
-import { tx, one, alert, audit, notice, setting, ensureUserCols } from './db.js';
+import { tx, one, alert, audit, notice, setting, ensureUserCols, ensureReferrals } from './db.js';
 
 export function digits(s) {
   return String(s).replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
@@ -179,6 +179,23 @@ async function credit(q, o, actor, ref) {
       o.uid,
       '✅ اشتراک ' + o.days + ' روزه فعال شد.\nکد خرید ' + o.id + '\n/account',
     );
+    // Referral bonus: every subscription purchase adds 15 days to the inviter
+    await ensureReferrals(q);
+    const ref = await one(q, 'SELECT inviter FROM referrals WHERE invitee=?', [o.uid]).catch(
+      () => null,
+    );
+    if (ref && Number(ref.inviter) !== Number(o.uid)) {
+      await q.query('UPDATE users SET until_at=GREATEST(until_at,?)+? WHERE id=?', [
+        t,
+        86400 * 15,
+        ref.inviter,
+      ]);
+      await notice(
+        q,
+        ref.inviter,
+        '🎁 دوست دعوت‌شده‌ات اشتراک خرید و ۱۵ روز به اشتراکت اضافه شد.',
+      );
+    }
   }
   await audit(q, actor || 0, 'credit_bank', o.id);
 }

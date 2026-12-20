@@ -4,7 +4,7 @@
  */
 
 import { ensure, now, PublicError, report } from './config.js';
-import { one, rate, user, reserve, finish, localDay, setting, ensureUserCols } from './db.js';
+import { one, rate, user, reserve, finish, localDay, setting, ensureUserCols, ensureReferrals, notice, tx } from './db.js';
 import {
   favTerms,
   favCapacity,
@@ -89,6 +89,52 @@ async function inline(c, query) {
     5000,
   );
 }
+async function channelMember(c) {
+  const channels = await c.db.query("SELECT * FROM channels WHERE state='active'");
+  if (!channels.length) return !c.cfg.requireChannel;
+  for (const ch of channels) {
+    const m = await c.tg
+      .call('getChatMember', { chat_id: ch.id, user_id: c.uid }, 3500)
+      .catch(() => null);
+    if (
+      !m ||
+      (!['creator', 'administrator', 'member'].includes(m.status) &&
+        !(m.status === 'restricted' && m.is_member === true))
+    )
+      return false;
+  }
+  return true;
+}
+// A referral counts only after the invited friend joins the required channels;
+// then the inviter receives 5 free subscription days.
+async function rewardReferral(c) {
+  await ensureReferrals(c.db);
+  const ref = await one(
+    c.db,
+    'SELECT inviter FROM referrals WHERE invitee=? AND rewarded=0',
+    [c.uid],
+  ).catch(() => null);
+  if (!ref || !(await channelMember(c))) return;
+  await tx(c.db, async (q) => {
+    const row = await one(
+      q,
+      'SELECT inviter FROM referrals WHERE invitee=? AND rewarded=0 FOR UPDATE',
+      [c.uid],
+    );
+    if (!row) return;
+    await q.query('UPDATE referrals SET rewarded=1 WHERE invitee=?', [c.uid]);
+    await q.query('UPDATE users SET until_at=GREATEST(until_at,?)+? WHERE id=?', [
+      now(),
+      86400 * 5,
+      row.inviter,
+    ]);
+    await notice(
+      q,
+      row.inviter,
+      '🎁 دوست دعوت‌شده‌ات عضو کانال شد و ۵ روز اشتراک رایگان به حسابت اضافه شد.',
+    );
+  });
+}
 export async function membership(c, again) {
   const { db, cfg, uid, tg, send } = c;
   if (cfg.admins.includes(uid)) return true;
@@ -135,6 +181,7 @@ export async function membership(c, again) {
     ]);
     return false;
   }
+  await rewardReferral(c).catch(() => {});
   return true;
 }
 async function detail(c, key, path, onlyButtons = false) {
@@ -280,6 +327,7 @@ async function account(c) {
   if (fav.price > 0 && capacity !== Infinity)
     rows[rows.length - 1].push(b('افزایش ظرفیت علاقه‌مندی', 'favbuy', 'primary'));
   rows.push(
+    [b('🎁 دعوت از دوستان', 'referral')],
     [b('شرایط اشتراک', 'terms'), b('تاریخچه', 'history:0')],
     [support(c), b('⌂ خانه', 'home')],
   );
@@ -391,9 +439,22 @@ export function createBot({ db, cfg, tg, me, catalog }) {
       if (adminUser && !verb && /^\d{5,16}$/.test(text)) return await admin(c, 'user ' + text);
       if (adminUser && !verb && /^@[a-zA-Z]\w{3,31}$/.test(text))
         return await admin(c, 'user ' + text);
-      if (verb === 'start')
+      if (verb === 'start') {
+        const ref = arg.match(/^ref_(\d{5,16})$/);
+        if (ref && Number(ref[1]) !== uid && person.joined_at >= now() - 300) {
+          await ensureReferrals(db);
+          await db
+            .query('INSERT IGNORE INTO referrals(invitee,inviter,created) VALUES(?,?,?)', [
+              uid,
+              Number(ref[1]),
+              now(),
+            ])
+            .catch(() => {});
+          await rewardReferral(c).catch(() => {});
+        }
         action =
           arg === 'shop_code' ? 'code' : /^d_[ms]\d+$/.test(arg) ? 'view:' + arg.slice(2) : 'home';
+      }
       else if (verb === 'search' && arg) return await browse(c, 'search', 0, 0, arg.slice(0, 90));
       else if (verb) action = verb;
       else if (text) return await browse(c, 'search', 0, 0, text.slice(0, 90));
@@ -636,6 +697,40 @@ export function createBot({ db, cfg, tg, me, catalog }) {
         return await orderPicker(c, x, asPage(y), z || 'created');
       if (cmd === 'countries') return await countryPicker(c, asPage(x));
       if (cmd === 'q') return await browse(c, 'search', 0, asPage(y), '', x, z || 'all');
+      if (cmd === 'referral') {
+        await ensureReferrals(db);
+        const stats = await one(
+          db,
+          'SELECT COUNT(*) n, COALESCE(SUM(rewarded),0) done FROM referrals WHERE inviter=?',
+          [uid],
+        ).catch(() => ({ n: 0, done: 0 }));
+        const inviteLink = 'https://t.me/' + me.username + '?start=ref_' + uid;
+        const shareText =
+          '🎬 سی‌کلاد؛ جدیدترین فیلم‌ها و سریال‌ها با زیرنویس فارسی و لینک دانلود مستقیم رو همین‌جا تو تلگرام ببین!';
+        return await send(
+          '🎁 <b>دعوت از دوستان</b>\n━━━━━━━━━━━━━━\nلینک دعوتت رو برای دوستات بفرست:\n<code>' +
+            inviteLink +
+            '</code>\n\n✅ هر دوستی که با لینکت وارد ربات بشه و عضو کانال بشه، <b>۵ روز اشتراک رایگان</b> می‌گیری.\n⭐ هر بار دوستت اشتراک بخره، <b>۱۵ روز</b> دیگه به اشتراکت اضافه می‌شه.\n\n👥 دعوت‌شده‌ها: ' +
+            num(stats.n) +
+            ' · تأییدشده: ' +
+            num(stats.done),
+          [
+            [
+              link(
+                '📤 اشتراک‌گذاری لینک دعوت',
+                'https://t.me/share/url?url=' +
+                  encodeURIComponent(inviteLink) +
+                  '&text=' +
+                  encodeURIComponent(shareText),
+                'primary',
+              ),
+            ],
+            [{ text: '📋 کپی لینک دعوت', copy_text: { text: inviteLink } }],
+            [b('👤 حساب من', 'account')],
+            home,
+          ],
+        );
+      }
       if (cmd === 'account') return await account(c);
       if (cmd === 'code') {
         const code = await makeCode(db, cfg, uid);

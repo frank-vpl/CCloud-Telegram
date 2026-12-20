@@ -111,3 +111,9 @@ CREATE TABLE IF NOT EXISTS page_cache (
   digest CHAR(64) PRIMARY KEY, expires BIGINT NOT NULL, payload MEDIUMBLOB NOT NULL,
   KEY cleanup(expires)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS referrals (
+  invitee BIGINT PRIMARY KEY, inviter BIGINT NOT NULL,
+  created INT NOT NULL, rewarded INT NOT NULL DEFAULT 0,
+  INDEX inviter_idx (inviter)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

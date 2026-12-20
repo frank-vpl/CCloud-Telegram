@@ -98,6 +98,17 @@ export const setValue = (q, k, v) =>
     String(v),
   ]);
 let userCols = null;
+let referralTable;
+export function ensureReferrals(q) {
+  referralTable ??= (async () => {
+    await q.query(
+      'CREATE TABLE IF NOT EXISTS referrals (invitee BIGINT PRIMARY KEY, inviter BIGINT NOT NULL, created INT NOT NULL, rewarded INT NOT NULL DEFAULT 0, INDEX inviter_idx (inviter)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+    );
+  })().catch(() => {
+    referralTable = null;
+  });
+  return referralTable;
+}
 export function ensureUserCols(q) {
   userCols ??= (async () => {
     await q.query(

@@ -94,6 +94,7 @@ export async function welcome(c) {
     [b('👤 حساب من', 'account'), support(c)],
   ];
   if (admin) rows.push([b('⚙ مدیریت ربات', 'a:home')]);
+  rows.push([b('🎁 دعوت از دوستان', 'referral')]);
   rows.push([b('📱 اپلیکیشن‌ها', 'apps')]);
   return screen(text, rows);
 }
