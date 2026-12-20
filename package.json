@@ -1,0 +1,23 @@
+{
+  "name": "ccloud-telegram",
+  "version": "2.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Persian movie & series Telegram bot with admin panel, card-to-card and TON payments",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/main.js",
+    "migrate": "node --env-file-if-exists=.env src/cli.js migrate",
+    "check": "node --env-file-if-exists=.env src/cli.js check",
+    "setup": "node --env-file-if-exists=.env src/cli.js setup",
+    "webhook": "node --env-file-if-exists=.env src/cli.js webhook",
+    "polling": "node --env-file-if-exists=.env src/cli.js polling",
+    "key": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('hex'))\"",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "mariadb": "3.5.6"
+  }
+}

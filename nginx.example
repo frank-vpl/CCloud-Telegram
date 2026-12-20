@@ -1,0 +1,48 @@
+# CCloud payment website - sample Nginx virtual host
+# 1) Point your domain (e.g. pay.example.com) to this server with a DNS A record.
+# 2) Get a free Let's Encrypt certificate:
+#      sudo apt install nginx certbot python3-certbot-nginx
+#      sudo certbot --nginx -d pay.example.com
+#    Certbot creates the certificate and enables automatic renewal.
+# 3) Adjust the paths below (project folder and port), then reload Nginx:
+#      sudo nginx -t && sudo systemctl reload nginx
+# 4) Set SHOP_ORIGIN=https://pay.example.com in .env and restart the bot.
+
+server {
+    listen 443 ssl;
+    server_name pay.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/pay.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/pay.example.com/privkey.pem;
+
+    # Receipt uploads are limited to 3 MiB by the bot
+    client_max_body_size 3200k;
+    client_body_timeout 20s;
+
+    # Vazirmatn font used by the payment page
+    location ~ ^/fonts/(Vazirmatn-(Regular|Bold))\.woff2$ {
+        alias /opt/ccloud-bot/fonts/$1.woff2;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Open-with-VLC landing page
+    location = /vlc {
+        alias /opt/ccloud-bot/www/vlc.html;
+        default_type text/html;
+    }
+
+    # Payment website (login, order, receipt, cancel, logout)
+    location ~ ^/(login|order|receipt|cancel|logout)?$ {
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_read_timeout 30s;
+        proxy_request_buffering off;
+        proxy_buffering off;
+    }
+
+    location / {
+        return 404;
+    }
+}

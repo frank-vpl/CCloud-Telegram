@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>باز کردن با VLC | سی‌کلاد</title>
+  <style>
+    @font-face {
+      font-family: 'Vazirmatn';
+      src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Vazirmatn';
+      src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-display: swap;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #f8f6fa;
+      background: #0a0a11;
+      font:
+        16px/1.95 'Vazirmatn',
+        Tahoma,
+        Arial,
+        sans-serif;
+    }
+    main {
+      width: min(94%, 510px);
+      margin: 7vh auto;
+      padding-bottom: 3rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 6px 26px;
+      color: #c5c6cf;
+      font-size: 13px;
+    }
+    b[lang] {
+      font: 900 28px/1 system-ui;
+      letter-spacing: -1px;
+      color: #ff405a;
+    }
+    section {
+      padding: clamp(20px, 5vw, 36px);
+      border: 1px solid #2b2c39;
+      border-radius: 22px;
+      background: #15151f;
+      box-shadow: 0 24px 80px #0005;
+    }
+    h1 {
+      font-size: 23px;
+      margin: 0 0 18px;
+    }
+    p {
+      color: #c6c6d3;
+      font-size: 14px;
+    }
+    .btn {
+      display: block;
+      text-align: center;
+      background: #e01c42;
+      color: #fff;
+      font-weight: bold;
+      border: 0;
+      border-radius: 11px;
+      padding: 12px;
+      width: 100%;
+      margin-top: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      font: inherit;
+    }
+    .btn:hover {
+      background: #ff3258;
+    }
+    .btn.out {
+      background: #282938;
+      color: #dfdfe9;
+    }
+    footer {
+      text-align: center;
+      margin: 18px 0;
+      color: #c5c6cf;
+      font-size: 13px;
+    }
+  </style>
+  <main>
+    <header><span>پخش آنلاین</span><b lang="en" dir="ltr">CCloud</b></header>
+    <section>
+      <h1>باز کردن با VLC</h1>
+      <p id="msg">در حال باز کردن VLC… اگه خودکار باز نشد، دکمهٔ زیر را بزن.</p>
+      <a class="btn" id="open" href="#">▶️ باز کردن با VLC</a>
+      <a class="btn out" id="dl" href="#">⬇️ دانلود مستقیم</a>
+      <button class="btn out" id="copy" type="button">📋 کپی لینک</button>
+      <p>
+        اگه VLC باز نشد، لینک رو کپی کن و توی VLC از قسمت Network Stream واردش کن.<br />⚠️ برای پخش
+        و دانلود حتماً با آی‌پی ایران وصل شو.
+      </p>
+    </section>
+    <footer>پشتیبانی <bdi>@h3dev</bdi></footer>
+  </main>
+  <script>
+    (function () {
+      var u = new URLSearchParams(location.search).get('u') || '';
+      var ok = /^https?:\/\/[^\s"'<>]+$/i.test(u);
+      var open = document.getElementById('open'),
+        dl = document.getElementById('dl'),
+        copy = document.getElementById('copy'),
+        msg = document.getElementById('msg');
+      if (!ok) {
+        msg.textContent = 'لینک معتبر نیست.';
+        open.style.display = 'none';
+        dl.style.display = 'none';
+        copy.style.display = 'none';
+        return;
+      }
+      open.href = 'vlc://' + u;
+      dl.href = u;
+      copy.addEventListener('click', function () {
+        function done() {
+          copy.textContent = '✅ کپی شد';
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(u).then(done, function () {});
+        } else {
+          var t = document.createElement('textarea');
+          t.value = u;
+          document.body.appendChild(t);
+          t.select();
+          try {
+            document.execCommand('copy');
+            done();
+          } catch (e) {}
+          t.remove();
+        }
+      });
+      setTimeout(function () {
+        location.href = 'vlc://' + u;
+      }, 400);
+    })();
+  </script>
+</html>
