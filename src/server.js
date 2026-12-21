@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { equal, report, PublicError, open, now } from './config.js';
 import { popular, reserve, finish, ensureUserCols, one } from './db.js';
 import { favCapacity } from './billing.js';
+import * as catalog from './catalog.js';
 import { shop, readBody, redeem, readSession, dropSession } from './shop.js';
 import { enqueue } from './queue.js';
 
@@ -175,6 +176,7 @@ export function server(db, cfg, wake) {
                 ).n;
                 if (!have && count >= capacity)
                   return json(200, { ok: false, full: true, count, capacity });
+                await catalog.get(db, cfg, film).catch(() => null);
                 await db.query(
                   'INSERT IGNORE INTO favorites SELECT ?,film,? FROM catalog WHERE film=?',
                   [me.uid, now(), film],
