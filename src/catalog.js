@@ -157,6 +157,12 @@ export function films(rows, hint = '', hosts = []) {
       title,
       name: ink(fa) ? fa : title,
       story,
+      description: String(o.description || '')
+        .replace(/[\u202a-\u202e\u2066-\u2069]/gu, '')
+        .replace(/(?:https?:\/\/|www\.)\S+/gi, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+        .slice(0, 4000),
       director,
       cast,
       countries: clean(countries, 80),
@@ -387,7 +393,7 @@ export class Catalog {
     // cast, poster) whenever someone downloads or plays it.
     try {
       const r = await one(this.db, 'SELECT title,updated FROM catalog WHERE film=?', [key]);
-      if (!r || r.updated > now() - 600) return;
+      if (!r) return;
       await this.list('search', r.title);
     } catch {
       /* keep the stored copy */
@@ -403,6 +409,7 @@ export class Catalog {
       (r.updated < now() - 1800 ||
         (!f.director && !f.cast) ||
         !f.story ||
+        !f.description ||
         f.story.length >= 400 ||
         (!f.serie && !f.links.some((l) => !l.trailer)))
     ) {
