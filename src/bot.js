@@ -268,6 +268,7 @@ async function deliver(c, action) {
   if (!items.length) return send('لینک اصلی فعلاً در دسترس نیست. از سهمیه کم نشد.', [...free, home]);
   if (!(await membership(c, action))) return;
   const result = await reserve(db, cfg, uid, key);
+  if (result.allowed) void c.catalog.refresh(key);
   if (!result.allowed)
     return send(
       '🔒 سهمیهٔ امروزت برای ' +

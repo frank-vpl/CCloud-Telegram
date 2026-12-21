@@ -125,7 +125,10 @@ export function server(db, cfg, wake) {
             const film = String(data.film || '');
             if (!/^[ms][1-9]\d{0,15}$/.test(film)) return json(400, { error: 'invalid' });
             const r = await reserve(db, cfg, me.uid, film);
-            if (r.allowed) await finish(db, me.uid, film, r, true);
+            if (r.allowed) {
+              await finish(db, me.uid, film, r, true);
+              void new catalog.Catalog(db, cfg).refresh(film);
+            }
             return json(200, {
               allowed: !!r.allowed,
               vip: !!r.vip,

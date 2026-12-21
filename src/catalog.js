@@ -379,6 +379,17 @@ export class Catalog {
     if (rows.length) await this.save(rows);
     return rows;
   }
+  async refresh(key) {
+    // Re-fetch a title from upstream and save the fresh copy (links, story,
+    // cast, poster) whenever someone downloads or plays it.
+    try {
+      const r = await one(this.db, 'SELECT title,updated FROM catalog WHERE film=?', [key]);
+      if (!r || r.updated > now() - 600) return;
+      await this.list('search', r.title);
+    } catch {
+      /* keep the stored copy */
+    }
+  }
   async get(key, refresh = false) {
     ensure(/^[ms][1-9]\d{0,15}$/.test(key));
     const r = await one(this.db, 'SELECT body,updated FROM catalog WHERE film=?', [key]);
