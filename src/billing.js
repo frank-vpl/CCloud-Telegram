@@ -202,8 +202,14 @@ export async function decide(db, cfg, actor, id, approve, reference = '') {
     return await tx(db, async (q) => {
       const o = await one(q, 'SELECT * FROM orders WHERE id=? FOR UPDATE', [id]);
       ensure(o?.status === 'review', 'این رسید منتظر تصمیم نیست. وضعیت سفارش را بررسی کن.');
-      ensure(o.uid !== actor, 'رسید خودت را نمی‌توانی تأیید یا رد کنی.');
-      if (approve) await credit(q, o, actor, bank ? hash(cfg.key, 'bank:' + bank) : null);
+      if (approve && cfg.admins.includes(o.uid)) {
+        // Admins may decide their own receipt; it never changes their
+        // (already unlimited) subscription or favorites capacity.
+        await q.query(
+          "UPDATE orders SET status='approved',decided=?,reviewer=?,bank_ref=?,receipt=NULL WHERE id=?",
+          [now(), actor, bank ? hash(cfg.key, 'bank:' + bank) : null, id],
+        );
+      } else if (approve) await credit(q, o, actor, bank ? hash(cfg.key, 'bank:' + bank) : null);
       else {
         await q.query(
           "UPDATE orders SET status='rejected',decided=?,reviewer=?,receipt=NULL WHERE id=?",
