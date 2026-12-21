@@ -104,9 +104,9 @@ function details(text) {
   }
   return {
     fa,
-    story: clean(story.join(' ') || fallback, 420),
+    story: clean(story.join(' ') || fallback, 2500),
     director: clean(field(text, ['کارگردان', 'سازنده']), 100),
-    cast: clean(field(text, ['ستارگان', 'بازیگران']), 220),
+    cast: clean(field(text, ['ستارگان', 'بازیگران']), 500),
   };
 }
 export function films(rows, hint = '', hosts = []) {
@@ -388,6 +388,8 @@ export class Catalog {
       refresh &&
       (r.updated < now() - 1800 ||
         (!f.director && !f.cast) ||
+        !f.story ||
+        f.story.length >= 400 ||
         (!f.serie && !f.links.some((l) => !l.trailer)))
     ) {
       const fresh = (await this.list('search', f.title)).find((x) => x.key === key);
