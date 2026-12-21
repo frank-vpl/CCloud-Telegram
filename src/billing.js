@@ -388,8 +388,8 @@ export async function housekeeping(db, cfg) {
     ['DELETE FROM tickets WHERE expires<? LIMIT 1000', t],
     ['DELETE FROM limits WHERE expires<? LIMIT 5000', t],
     ['DELETE FROM inbox WHERE finished<? LIMIT 5000', t - 3 * 86400],
-    ['DELETE FROM downloads WHERE day_key<DATE_SUB(UTC_DATE(),INTERVAL 30 DAY) LIMIT 5000'],
-    ['DELETE FROM received_titles WHERE day_key<DATE_SUB(UTC_DATE(),INTERVAL 30 DAY) LIMIT 5000'],
+    ['DELETE FROM downloads WHERE day_key<DATE_SUB(UTC_DATE(),INTERVAL 7 DAY) LIMIT 5000'],
+    ['DELETE FROM received_titles WHERE day_key<DATE_SUB(UTC_DATE(),INTERVAL 7 DAY) LIMIT 5000'],
     [
       'DELETE t FROM title_daily t JOIN (SELECT film,day_key FROM title_daily ORDER BY day_key DESC,film LIMIT 1000,18446744073709551615) old ON t.film=old.film AND t.day_key=old.day_key',
     ],
