@@ -18,7 +18,7 @@ export async function makeCode(db, cfg, uid) {
     await q.query("INSERT INTO tickets(digest,uid,kind,expires) VALUES(?,?,'code',?)", [
       hash(cfg.key, 'code:' + code),
       uid,
-      now() + 300,
+      now() + 600,
     ]);
   });
   return code;
@@ -113,7 +113,7 @@ function login(cfg) {
       name +
       '?start=shop_code" target="_blank" rel="noopener noreferrer">دریافت کد از ربات</a>'
     : '';
-  return `<p>در ربات سی‌کلاد «کد ورود» را بزن یا دستور <bdi>/code</bdi> را بفرست. کد یک‌بارمصرف ۵ دقیقه اعتبار دارد.</p>
+  return `<p>در ربات سی‌کلاد «کد ورود» را بزن یا دستور <bdi>/code</bdi> را بفرست. کد یک‌بارمصرف ۱۰ دقیقه اعتبار دارد.</p>
 <form action="/login" method="post"><label for="code">کد ورود</label>
 <input id="code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" pattern="[a-f0-9]{20}" required maxlength="20"><button>ورود به حساب</button></form>
 ${bot}`;

@@ -771,7 +771,7 @@ export function createBot({ db, cfg, tg, me, catalog }) {
         return await send(
           '<b>کد یک‌بارمصرف ورود</b>\n<code>' +
             code +
-            '</code>\n\nکد را کپی کن و در صفحهٔ خرید یا نسخهٔ وب وارد کن. این کد ۵ دقیقه اعتبار دارد و فقط برای خودت است.',
+            '</code>\n\nکد را کپی کن و در صفحهٔ خرید یا نسخهٔ وب وارد کن. این کد ۱۰ دقیقه اعتبار دارد و فقط برای خودت است.',
           [
             [{ text: 'کپی کد ورود', copy_text: { text: code }, style: 'primary' }, buyLink(cfg)],
             [b('دریافت کد جدید', 'code'), b('خانه', 'home')],
