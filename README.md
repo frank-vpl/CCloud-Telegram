@@ -216,6 +216,37 @@ The bot runs as a cluster: the primary process receives updates into a queue and
 
 ---
 
+## 🌐 Sync with the web app (CCloud PWA)
+
+The bot is the account server for the [CCloud PWA](https://github.com/frank-vpl/CCloud-PWA)
+web app. To sync the two, run **both on the same server**:
+
+1. Install and start this bot first. Besides the payment website, it serves a
+   small **internal API on loopback** (`127.0.0.1:48081`) with the endpoints
+   `/internal/login`, `/internal/session`, `/internal/history`,
+   `/internal/favorites`, `/internal/record` and `/internal/popular`.
+2. Install the PWA on the same machine following its README
+   (`127.0.0.1:48082` behind Nginx + HTTPS). It finds the bot at
+   `http://127.0.0.1:48081` by default; if your bot listens elsewhere, set
+   `CCLOUD_BOT_URL` in the PWA's `.env.local`.
+3. **Never expose the internal API to the internet** and never proxy
+   `/internal/*` in Nginx — those endpoints reject non-loopback requests and
+   must stay that way.
+
+Once both are running, sync is automatic and two-way, with the bot database
+as the single source of truth:
+
+- 🔐 Users log in on the web with the bot's one-time «کد ورود» code; the web
+  session lasts 30 days.
+- 🕘 Playback history is shared: watching on the web appears in the bot's
+  «دریافت‌ها» and vice versa; users can delete their history from either side.
+- ♥ Favorites sync in both directions, respecting the bot's capacity rules.
+- 🎟️ The free daily title limit is shared between bot and web (all links and
+  episodes of a title count once; teasers are free).
+- 👑 Subscription status and the most-downloaded chart come from the bot.
+
+---
+
 ## 📱 The CCloud family
 
 | Project | Description |
@@ -223,6 +254,7 @@ The bot runs as a cluster: the primary process receives updates into a queue and
 | [CCloud-Android](https://github.com/frank-vpl/CCloud-Android) | Android app |
 | [CCloud-GUI](https://github.com/frank-vpl/CCloud-GUI) | Windows, Linux & macOS app |
 | **CCloud-Telegram** | Telegram bot (this repository) |
+| [CCloud-PWA](https://github.com/frank-vpl/CCloud-PWA) | Web app, synced with this bot |
 
 Favorites move between the bot and the Android app through the `CCloud-favorites.json` file.
 
