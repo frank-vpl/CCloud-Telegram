@@ -323,9 +323,13 @@ async function account(c) {
     favTerms(db),
   ]);
   const status = cfg.admins.includes(uid)
-    ? 'مدیر'
+    ? '👑 مدیر · اشتراک فعال نامحدود'
     : u.until_at > now()
-      ? 'مشترک تا ' + dateText(u.until_at, cfg)
+      ? '👑 اشتراک فعال تا ' +
+        dateText(u.until_at, cfg) +
+        ' (' +
+        num(Math.ceil((u.until_at - now()) / 86400)) +
+        ' روز باقی‌مانده)'
       : 'رایگان • ' + num(Math.max(0, Number(limit) - n.n)) + ' عنوان باقی‌مانده از ' + num(limit);
   const capacity = favCapacity(cfg, u);
   const rows = [...shopRows(cfg), [b('♡ علاقه‌مندی‌ها', 'favorites')]];
@@ -821,7 +825,19 @@ export function createBot({ db, cfg, tg, me, catalog }) {
             rows.push([b('💎 پرداخت با تون (TON)', 'tonplans', 'primary')]);
           if (!rows.length) rows.push([b('⏸ فروش در حال حاضر غیرفعال است', 'buy')]);
           rows.push([b('شرایط اشتراک', 'terms'), support(c)], home);
-          return await send('<b>💳 خرید اشتراک سی‌کلاد</b>\nروش پرداخت را انتخاب کن:', rows);
+          const active = cfg.admins.includes(uid)
+            ? '\n👑 اشتراک فعال نامحدود داری.'
+            : person.until_at > now()
+              ? '\n👑 اشتراک فعال داری تا ' +
+                dateText(person.until_at, cfg) +
+                ' (' +
+                num(Math.ceil((person.until_at - now()) / 86400)) +
+                ' روز باقی‌مانده). خرید جدید به همین اشتراک اضافه می‌شود.'
+              : '';
+          return await send(
+            '<b>💳 خرید اشتراک سی‌کلاد</b>' + active + '\nروش پرداخت را انتخاب کن:',
+            rows,
+          );
         }
         if (cmd === 'tonplans') {
           const plans = await db.query(
