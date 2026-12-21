@@ -96,7 +96,10 @@ function details(text) {
       else if (line.length > 24) story.push(line);
     } else if (
       on &&
-      (/^(زیرنویس|دوبله|برای تماش|وضعیت|دانلود)/.test(line) || (m && m[1].length < 19))
+      (/^(زیرنویس|دوبله|برای تماش|وضعیت|دانلود|نام فارسی|کارگردان|سازنده|ستارگان|بازیگران|محصول|ژانر|امتیاز|سال ساخت|مدت)/.test(
+        line,
+      ) ||
+        (m && m[1].length < 19 && !/[.!؟…]$/.test(m[2].trim()) && m[2].trim().length < 40))
     )
       on = false;
     else if (on) story.push(line);
