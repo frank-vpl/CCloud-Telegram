@@ -9,12 +9,15 @@
 Latest movies and series with Persian subtitles, stream & direct download links,
 a full button-driven admin panel, and automatic payments by bank card and TON
 
+[![Live bot](https://img.shields.io/badge/live-%40CCloudTV__bot-fa1031?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/CCloudTV_bot)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MariaDB](https://img.shields.io/badge/MariaDB-003545?logo=mariadb&logoColor=white)](https://mariadb.org)
 [![Telegram Bot](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots)
 [![TON](https://img.shields.io/badge/TON-Payment-0098EA?logo=ton&logoColor=white)](https://ton.org)
 [![Version](https://img.shields.io/badge/version-2.0.0-blue)](#)
 
+**[🤖 Live Bot](https://t.me/CCloudTV_bot)** ·
+**[🌐 Web App](https://pwa.ccloudtvapp.com)** ·
 **[📱 Android App](https://github.com/frank-vpl/CCloud-Android)** ·
 **[💻 Windows, Linux & macOS App](https://github.com/frank-vpl/CCloud-GUI)**
 
