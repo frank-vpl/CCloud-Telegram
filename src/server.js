@@ -149,7 +149,7 @@ export function server(db, cfg, wake) {
               for (const r of rows) {
                 try {
                   const f = JSON.parse(open(cfg.key, 'film:' + r.film, byKey.get(r.film)));
-                  films.push({ ...f, at: Number(r.at) });
+                  films.push({ ...f, key: r.film, at: Number(r.at) });
                 } catch {
                   /* skip unreadable catalog rows */
                 }
@@ -197,7 +197,12 @@ export function server(db, cfg, wake) {
                   [me.uid, now(), film],
                 );
               } else {
-                await db.query('DELETE FROM favorites WHERE uid=? AND film=?', [me.uid, film]);
+                const alt = (film[0] === 'm' ? 's' : 'm') + film.slice(1);
+                await db.query('DELETE FROM favorites WHERE uid=? AND film IN (?,?)', [
+                  me.uid,
+                  film,
+                  alt,
+                ]);
               }
               return json(200, { ok: true });
             }
@@ -214,7 +219,7 @@ export function server(db, cfg, wake) {
               const byKey = new Map(bodies.map((r) => [r.film, r.body]));
               for (const r of rows) {
                 try {
-                  films.push(JSON.parse(open(cfg.key, 'film:' + r.film, byKey.get(r.film))));
+                  films.push({ ...JSON.parse(open(cfg.key, 'film:' + r.film, byKey.get(r.film))), key: r.film });
                 } catch {
                   /* skip unreadable catalog rows */
                 }
