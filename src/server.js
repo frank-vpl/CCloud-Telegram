@@ -66,7 +66,7 @@ export function server(db, cfg, wake) {
           if (req.method === 'POST' && req.url === '/internal/login') {
             const data = JSON.parse((await readBody(req, 4096)).toString());
             try {
-              return json(200, await redeem(db, cfg, String(data.code || '').trim(), 30));
+              return json(200, await redeem(db, cfg, String(data.code || '').trim(), 90));
             } catch {
               return json(401, { error: 'invalid' });
             }
