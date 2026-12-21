@@ -19,11 +19,7 @@ export const support = (c) => link('💬 پشتیبانی', 'https://t.me/' + c.
 export const buyLink = (cfg) => link('💳 خرید اشتراک', cfg.shop, 'success');
 export const shopRows = (cfg) =>
   cfg.shop ? [[b('💳 خرید اشتراک', 'buy', 'success'), b('🔑 کد ورود', 'code')]] : [];
-export const navigation = [
-  b('👤 حساب من', 'account'),
-  b('🔎 جست‌وجو', 'search'),
-  b('⌂ خانه', 'home'),
-];
+export const navigation = [b('🔎 جست‌وجو', 'search'), b('⌂ خانه', 'home')];
 const selected = (on) => (on ? 'primary' : undefined);
 const types = { m: 'فیلم', s: 'سریال', all: 'همه' };
 function tabs(keys, choice, go) {
