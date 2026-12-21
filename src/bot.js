@@ -703,6 +703,16 @@ export function createBot({ db, cfg, tg, me, catalog }) {
           home,
         ]);
       }
+      if (cmd === 'histclear')
+        return await send('🗑 همهٔ تاریخچهٔ دریافت‌ها حذف شود؟', [
+          [b('🗑 بله، پاک کن', 'histclear2', 'danger'), b('نه، برگرد', 'history')],
+          home,
+        ]);
+      if (cmd === 'histclear2') {
+        await db.query('DELETE FROM received_titles WHERE uid=?', [uid]);
+        await db.query('DELETE FROM downloads WHERE uid=?', [uid]);
+        return await send('🗑 تاریخچه پاک شد.', [[b('🕘 دریافت‌ها', 'history')], home]);
+      }
       if (['movies', 'series', 'favorites', 'history'].includes(cmd))
         return await browse(c, cmd, 0, asPage(x));
       if (cmd === 'list' && ['movies', 'series', 'best', 'tvbest', 'country'].includes(x))

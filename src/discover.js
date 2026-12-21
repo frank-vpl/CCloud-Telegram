@@ -180,7 +180,7 @@ export async function browse(
     sub =
       kind === 'favorites'
         ? 'از صفحهٔ هر عنوان می‌توانی آن را ذخیره کنی.'
-        : 'عنوان‌هایی که در ۳۰ روز گذشته لینکشان را گرفتی';
+        : 'عنوان‌هایی که در ۷ روز گذشته لینکشان را گرفتی';
     if (kind === 'favorites') {
       await ensureUserCols(db);
       const [person, { price, pack }] = await Promise.all([
@@ -197,6 +197,7 @@ export async function browse(
       rows.push([b('📥 ورود فهرست', 'favimport'), b('📤 خروجی فهرست', 'favexport')]);
       if (all.length) rows.push([b('🗑 پاک کردن همه', 'favclear')]);
     }
+    if (kind === 'history' && all.length) rows.push([b('🗑 پاک کردن تاریخچه', 'histclear')]);
     make = (i) => kind + ':' + i;
   } else if (kind === 'search') {
     ensure(tabKinds.includes(filter));
