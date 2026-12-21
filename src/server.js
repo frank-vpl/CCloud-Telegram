@@ -6,7 +6,7 @@
 import { createServer } from 'node:http';
 import { equal, report, PublicError, open } from './config.js';
 import { popular } from './db.js';
-import { shop, readBody } from './shop.js';
+import { shop, readBody, redeem, readSession, dropSession } from './shop.js';
 import { enqueue } from './queue.js';
 
 export function server(db, cfg, wake) {
@@ -49,6 +49,38 @@ export function server(db, cfg, wake) {
           }
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ films, more }));
+        }
+        if (req.url.startsWith('/internal/login') || req.url.startsWith('/internal/session')) {
+          // Loopback only: the CCloud PWA logs users in with the bot code.
+          const ip = req.socket.remoteAddress || '';
+          if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+            res.writeHead(403);
+            return res.end();
+          }
+          const json = (code, body) => {
+            res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify(body));
+          };
+          if (req.method === 'POST' && req.url === '/internal/login') {
+            const data = JSON.parse((await readBody(req, 4096)).toString());
+            try {
+              return json(200, await redeem(db, cfg, String(data.code || '').trim(), 30));
+            } catch {
+              return json(401, { error: 'invalid' });
+            }
+          }
+          if (req.method === 'GET' && req.url.startsWith('/internal/session')) {
+            const sid = new URL(req.url, 'http://x').searchParams.get('sid') || '';
+            const me = await readSession(db, cfg, sid);
+            return me ? json(200, me) : json(401, { error: 'invalid' });
+          }
+          if (req.method === 'DELETE' && req.url.startsWith('/internal/session')) {
+            const sid = new URL(req.url, 'http://x').searchParams.get('sid') || '';
+            await dropSession(db, cfg, sid);
+            return json(200, { ok: true });
+          }
+          res.writeHead(404);
+          return res.end();
         }
         if (req.url === '/telegram' && cfg.mode === 'webhook' && req.method === 'POST') {
           if (!equal(req.headers['x-telegram-bot-api-secret-token'], cfg.secret)) {

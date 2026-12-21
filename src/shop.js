@@ -23,12 +23,12 @@ export async function makeCode(db, cfg, uid) {
   });
   return code;
 }
-export async function redeem(db, cfg, code) {
+export async function redeem(db, cfg, code, days = 7) {
   ensure(/^[0-9a-f]{20}$/.test(code), 'کد ورود معتبر نیست.');
   return tx(db, async (q) => {
     const row = await one(
       q,
-      "SELECT t.* FROM tickets t JOIN users u ON u.id=t.uid WHERE digest=? AND kind='code' AND expires>? AND u.banned=0 FOR UPDATE",
+      "SELECT t.uid,u.until_at,u.username,u.name FROM tickets t JOIN users u ON u.id=t.uid WHERE digest=? AND kind='code' AND expires>? AND u.banned=0 FOR UPDATE",
       [hash(cfg.key, 'code:' + code), now()],
     );
     ensure(row, 'کد ورود اشتباه است یا مهلت آن تمام شده است.');
@@ -37,10 +37,25 @@ export async function redeem(db, cfg, code) {
     await q.query("INSERT INTO tickets(digest,uid,kind,expires) VALUES(?,?,'session',?)", [
       hash(cfg.key, 'session:' + sid),
       row.uid,
-      now() + 7 * 86400,
+      now() + days * 86400,
     ]);
-    return sid;
+    return { sid, uid: row.uid, until: row.until_at, username: row.username, name: row.name };
   });
+}
+export async function readSession(db, cfg, sid) {
+  if (!/^[0-9a-f]{64}$/.test(sid || '')) return null;
+  const row = await one(
+    db,
+    "SELECT t.uid,u.until_at,u.username,u.name FROM tickets t JOIN users u ON u.id=t.uid WHERE digest=? AND kind='session' AND expires>? AND u.banned=0",
+    [hash(cfg.key, 'session:' + sid), now()],
+  );
+  return row ? { uid: row.uid, until: row.until_at, username: row.username, name: row.name } : null;
+}
+export async function dropSession(db, cfg, sid) {
+  if (/^[0-9a-f]{64}$/.test(sid || ''))
+    await db.query("DELETE FROM tickets WHERE digest=? AND kind='session'", [
+      hash(cfg.key, 'session:' + sid),
+    ]);
 }
 export async function readBody(req, max) {
   ensure(Number(req.headers['content-length'] || 0) <= max, 'حجم فایل بیشتر از حد مجاز است.');
@@ -126,7 +141,7 @@ export async function shop(req, res, db, cfg) {
     if (path === '/login') {
       ensure(await rate(db, cfg, 'login:' + ip, 60, 60), 'یک دقیقه صبر کن.');
       const form = new URLSearchParams((await readBody(req, 1000)).toString());
-      const sid = await redeem(db, cfg, (form.get('code') || '').trim());
+      const { sid } = await redeem(db, cfg, (form.get('code') || '').trim());
       setCookie(sid, 7 * 86400);
       return redirect();
     }
