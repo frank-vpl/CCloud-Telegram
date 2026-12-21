@@ -181,6 +181,13 @@ export async function reserve(db, cfg, uid, film) {
       ensure(!old.reserved || old.created < now() - 90, 'در حال ارسال لینک‌ها هستم. کمی صبر کن.');
       return { allowed: true, repeat: true, day };
     }
+    // Re-opening a title received within the last 7 days is free
+    const recent = await one(
+      q,
+      'SELECT film FROM received_titles WHERE uid=? AND film=? AND received>=? LIMIT 1',
+      [uid, film, now() - 7 * 86400],
+    ).catch(() => null);
+    if (recent) return { allowed: true, repeat: true, day };
     if (rows.length >= limit) return { allowed: false, limit };
     const token = random(16);
     await q.query('INSERT INTO downloads(uid,day_key,film,reserved,created) VALUES(?,?,?,?,?)', [
