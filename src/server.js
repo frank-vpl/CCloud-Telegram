@@ -167,6 +167,14 @@ export function server(db, cfg, wake) {
               payload = JSON.parse((await readBody(req, 4096)).toString());
             const me = await readSession(db, cfg, String(payload?.sid || sid));
             if (!me) return json(401, { error: 'login' });
+            // Drop orphan favorites whose catalog row is gone; they are
+            // invisible everywhere but would still fill the capacity.
+            await db
+              .query(
+                'DELETE f FROM favorites f LEFT JOIN catalog c ON c.film=f.film WHERE f.uid=? AND c.film IS NULL',
+                [me.uid],
+              )
+              .catch(() => {});
             if (req.method === 'POST') {
               if (payload.clear) {
                 await db.query('DELETE FROM favorites WHERE uid=?', [me.uid]);
