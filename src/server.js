@@ -176,7 +176,7 @@ export function server(db, cfg, wake) {
                 ).n;
                 if (!have && count >= capacity)
                   return json(200, { ok: false, full: true, count, capacity });
-                await catalog.get(db, cfg, film).catch(() => null);
+                await new catalog.Catalog(db, cfg).get(film).catch(() => null);
                 await db.query(
                   'INSERT IGNORE INTO favorites SELECT ?,film,? FROM catalog WHERE film=?',
                   [me.uid, now(), film],
