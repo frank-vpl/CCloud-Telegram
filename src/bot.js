@@ -17,7 +17,7 @@ import {
   payMethods,
   referralTerms,
 } from './billing.js';
-import { admin, statusText } from './admin.js';
+import { admin } from './admin.js';
 import { makeCode } from './shop.js';
 import { button as b, link, keyboard, bodyText, esc, num, dateText } from './telegram.js';
 
@@ -311,14 +311,13 @@ async function deliver(c, action) {
 async function account(c) {
   const { db, uid, cfg, send } = c;
   await ensureUserCols(db);
-  const [u, n, limit, orders, favs, fav] = await Promise.all([
+  const [u, n, limit, favs, fav] = await Promise.all([
     one(db, 'SELECT id,until_at,fav_extra FROM users WHERE id=?', [uid]),
     one(db, 'SELECT COUNT(*) AS n FROM downloads WHERE uid=? AND day_key=?', [
       uid,
       localDay(cfg.timezone),
     ]),
     setting(db, 'daily'),
-    db.query('SELECT id,status FROM orders WHERE uid=? ORDER BY created DESC LIMIT 3', [uid]),
     one(db, 'SELECT COUNT(*) AS n FROM favorites WHERE uid=?', [uid]),
     favTerms(db),
   ]);
@@ -349,8 +348,7 @@ async function account(c) {
       (capacity === Infinity ? '∞' : num(capacity)) +
       '\nشناسهٔ کاربری  <code>' +
       uid +
-      '</code>' +
-      orders.map((o) => '\n' + statusText(o.status) + '  <code>' + o.id + '</code>').join(''),
+      '</code>',
     rows,
   );
 }
@@ -618,9 +616,7 @@ export function createBot({ db, cfg, tg, me, catalog }) {
             info.no.match(/.{4}/g).join(' ') +
             '</code>\nبه نام ' +
             esc(info.owner) +
-            '\nبعد رسید را در صفحهٔ پرداخت ثبت کن. مهلت ثبت رسید تا ' +
-            dateText(o.expires, cfg) +
-            ' است.',
+            '\nبعد رسید را هر وقت خواستی در صفحهٔ پرداخت ثبت کن؛ مهلتی ندارد.',
           [
             [link('🧾 ثبت رسید در صفحهٔ پرداخت', cfg.shop, 'primary')],
             [b('♡ علاقه‌مندی‌های من', 'favorites')],
@@ -798,9 +794,7 @@ export function createBot({ db, cfg, tg, me, catalog }) {
               o.id +
               '</code>\nکیف پول مقصد:\n<code>' +
               wallet +
-              '</code>\n⏳ مهلت پرداخت تا ' +
-              dateText(o.expires, cfg) +
-              ' است؛ بعد از پرداخت، تأیید خودکار انجام می‌شود.',
+              '</code>\n⏳ مهلت پرداخت نداری؛ هر وقت پرداخت کردی، تأیید خودکار انجام می‌شود.',
             [
               [link('💎 پرداخت با کیف پول تلگرام', deep, 'primary')],
               [link('پرداخت با Tonkeeper', keeper)],

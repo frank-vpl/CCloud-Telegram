@@ -211,7 +211,7 @@ export async function shop(req, res, db, cfg) {
       const card = readCard(cfg, last);
       view = `<article>${last.kind === 'fav' ? `افزایش ظرفیت علاقه‌مندی +${num(last.days)}` : `${num(last.days)} روز`} • ${num(last.amount)} تومان
       ${last.active ? `<code>${card.no.match(/.{4}/g).join(' ')}</code>به نام ${esc(card.owner)}` : '<p>این کارت غیرفعال شده است. واریز نکن.</p>'}</article>
-      <p>مهلت ثبت تا ${dateText(last.expires, cfg)} است. شمارهٔ کامل کارت مبدأ و موجودی را بپوشان. رمز یا کد امنیتی نفرست.</p>
+      <p>مهلت ثبت رسید نداری؛ هر وقت خواستی ارسالش کن. شمارهٔ کامل کارت مبدأ و موجودی را بپوشان. رمز یا کد امنیتی نفرست.</p>
       <form method="post" action="/receipt" enctype="multipart/form-data">${hidden(csrf)}<input type="hidden" name="id" value="${last.id}">
       <label for="file">تصویر رسید، حداکثر ۳ مگابایت</label><input id="file" type="file" name="receipt" accept="image/png,image/jpeg,image/webp" required><button>ارسال برای بررسی</button></form>
       <form method="post" action="/cancel">${hidden(csrf)}<input type="hidden" name="id" value="${last.id}"><button class="out">لغو سفارش</button></form>`;

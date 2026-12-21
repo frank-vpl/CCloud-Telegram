@@ -6,6 +6,9 @@
 import { ensure, now, random, hash, seal, open, PublicError } from './config.js';
 import { tx, one, alert, audit, notice, setting, ensureUserCols, ensureReferrals } from './db.js';
 
+// Orders have no payment deadline: the user may upload the receipt whenever they like.
+const NO_DEADLINE = 100 * 365 * 86400;
+
 export function digits(s) {
   return String(s).replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
 }
@@ -59,7 +62,7 @@ export async function order(db, cfg, uid, planId, cardId) {
     const id = random();
     await q.query(
       "INSERT INTO orders(id,uid,plan_id,days,amount,card_id,status,created,expires) VALUES (?,?,?,?,?,?,'open',?,?)",
-      [id, uid, planId, plan.days, amount, cardId, now(), now() + cfg.orderMinutes * 60],
+      [id, uid, planId, plan.days, amount, cardId, now(), now() + NO_DEADLINE],
     );
     return one(q, 'SELECT * FROM orders WHERE id=?', [id]);
   });
@@ -157,7 +160,7 @@ export async function orderFav(db, cfg, uid, cardId) {
     const id = random();
     await q.query(
       "INSERT INTO orders(id,uid,plan_id,days,amount,card_id,status,created,expires,kind) VALUES (?,?,NULL,?,?,?,'open',?,?,'fav')",
-      [id, uid, pack, price, cardId, now(), now() + cfg.orderMinutes * 60],
+      [id, uid, pack, price, cardId, now(), now() + NO_DEADLINE],
     );
     return one(q, 'SELECT * FROM orders WHERE id=?', [id]);
   });
@@ -303,7 +306,7 @@ export async function orderTon(db, cfg, uid, kind, refId) {
     tonNano += micro;
     await q.query(
       "INSERT INTO orders(id,uid,plan_id,days,amount,card_id,status,created,expires,kind,pay,ton_nano) VALUES (?,?,?,?,0,NULL,'open',?,?,?,'ton',?)",
-      [id, uid, planId, days, now(), now() + 3600, kind, tonNano],
+      [id, uid, planId, days, now(), now() + NO_DEADLINE, kind, tonNano],
     );
     return one(q, 'SELECT * FROM orders WHERE id=?', [id]);
   });
@@ -366,10 +369,15 @@ export async function checkTonPayments(db, cfg, onlyId = '') {
 }
 export async function housekeeping(db, cfg) {
   const t = now();
-  await db.query(
-    "UPDATE orders SET status='expired',decided=? WHERE status='open' AND expires<=?",
-    [t, t],
-  );
+  // No payment deadline: revive expired orders and keep open ones open.
+  await db.query("UPDATE orders SET status='open',decided=NULL WHERE status='expired'");
+  await db.query('UPDATE orders SET expires=? WHERE status=? AND expires<?', [
+    t + NO_DEADLINE,
+    'open',
+    t + NO_DEADLINE / 2,
+  ]);
+  // Rejected orders are not kept.
+  await db.query("DELETE FROM orders WHERE status='rejected' LIMIT 1000");
   await tx(db, async (q) => {
     const rows = await q.query(
       "SELECT id FROM orders WHERE status='review' AND next_alert<=? LIMIT 15 FOR UPDATE",
