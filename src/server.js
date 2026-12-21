@@ -4,8 +4,9 @@
  */
 
 import { createServer } from 'node:http';
-import { equal, report, PublicError, open } from './config.js';
-import { popular, reserve, finish } from './db.js';
+import { equal, report, PublicError, open, now } from './config.js';
+import { popular, reserve, finish, ensureUserCols, one } from './db.js';
+import { favCapacity } from './billing.js';
 import { shop, readBody, redeem, readSession, dropSession } from './shop.js';
 import { enqueue } from './queue.js';
 
@@ -82,7 +83,11 @@ export function server(db, cfg, wake) {
           res.writeHead(404);
           return res.end();
         }
-        if (req.url.startsWith('/internal/record') || req.url.startsWith('/internal/history')) {
+        if (
+          req.url.startsWith('/internal/record') ||
+          req.url.startsWith('/internal/history') ||
+          req.url.startsWith('/internal/favorites')
+        ) {
           // Loopback only: the PWA shares playback history and the free daily
           // limit with the bot through here.
           const ip = req.socket.remoteAddress || '';
@@ -129,6 +134,70 @@ export function server(db, cfg, wake) {
                 try {
                   const f = JSON.parse(open(cfg.key, 'film:' + r.film, byKey.get(r.film)));
                   films.push({ ...f, at: Number(r.at) });
+                } catch {
+                  /* skip unreadable catalog rows */
+                }
+              }
+            }
+            return json(200, { films });
+          }
+          if (req.url.startsWith('/internal/favorites')) {
+            const sid =
+              req.method === 'GET'
+                ? new URL(req.url, 'http://x').searchParams.get('sid') || ''
+                : '';
+            let payload = null;
+            if (req.method === 'POST')
+              payload = JSON.parse((await readBody(req, 4096)).toString());
+            const me = await readSession(db, cfg, String(payload?.sid || sid));
+            if (!me) return json(401, { error: 'login' });
+            if (req.method === 'POST') {
+              if (payload.clear) {
+                await db.query('DELETE FROM favorites WHERE uid=?', [me.uid]);
+                return json(200, { ok: true });
+              }
+              const film = String(payload.film || '');
+              if (!/^[ms][1-9]\d{0,15}$/.test(film)) return json(400, { error: 'invalid' });
+              if (payload.add) {
+                await ensureUserCols(db);
+                const person = await one(
+                  db,
+                  'SELECT id,until_at,fav_extra FROM users WHERE id=?',
+                  [me.uid],
+                );
+                const capacity = favCapacity(cfg, person);
+                const have = await one(db, 'SELECT film FROM favorites WHERE uid=? AND film=?', [
+                  me.uid,
+                  film,
+                ]);
+                const count = (
+                  await one(db, 'SELECT COUNT(*) n FROM favorites WHERE uid=?', [me.uid])
+                ).n;
+                if (!have && count >= capacity)
+                  return json(200, { ok: false, full: true, count, capacity });
+                await db.query(
+                  'INSERT IGNORE INTO favorites SELECT ?,film,? FROM catalog WHERE film=?',
+                  [me.uid, now(), film],
+                );
+              } else {
+                await db.query('DELETE FROM favorites WHERE uid=? AND film=?', [me.uid, film]);
+              }
+              return json(200, { ok: true });
+            }
+            const rows = await db.query(
+              'SELECT film,added FROM favorites WHERE uid=? ORDER BY added DESC LIMIT 300',
+              [me.uid],
+            );
+            const films = [];
+            if (rows.length) {
+              const bodies = await db.query(
+                'SELECT film,body FROM catalog WHERE film IN (' + rows.map(() => '?').join(',') + ')',
+                rows.map((r) => r.film),
+              );
+              const byKey = new Map(bodies.map((r) => [r.film, r.body]));
+              for (const r of rows) {
+                try {
+                  films.push(JSON.parse(open(cfg.key, 'film:' + r.film, byKey.get(r.film))));
                 } catch {
                   /* skip unreadable catalog rows */
                 }
