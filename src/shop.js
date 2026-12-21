@@ -39,7 +39,14 @@ export async function redeem(db, cfg, code, days = 7) {
       row.uid,
       now() + days * 86400,
     ]);
-    return { sid, uid: row.uid, until: row.until_at, username: row.username, name: row.name };
+    return {
+      sid,
+      uid: row.uid,
+      until: row.until_at,
+      username: row.username,
+      name: row.name,
+      admin: cfg.admins.includes(row.uid),
+    };
   });
 }
 export async function readSession(db, cfg, sid) {
@@ -49,7 +56,15 @@ export async function readSession(db, cfg, sid) {
     "SELECT t.uid,u.until_at,u.username,u.name FROM tickets t JOIN users u ON u.id=t.uid WHERE digest=? AND kind='session' AND expires>? AND u.banned=0",
     [hash(cfg.key, 'session:' + sid), now()],
   );
-  return row ? { uid: row.uid, until: row.until_at, username: row.username, name: row.name } : null;
+  return row
+    ? {
+        uid: row.uid,
+        until: row.until_at,
+        username: row.username,
+        name: row.name,
+        admin: cfg.admins.includes(row.uid),
+      }
+    : null;
 }
 export async function dropSession(db, cfg, sid) {
   if (/^[0-9a-f]{64}$/.test(sid || ''))
