@@ -4,7 +4,8 @@
  */
 
 import { createServer } from 'node:http';
-import { equal, report, PublicError } from './config.js';
+import { equal, report, PublicError, open } from './config.js';
+import { popular } from './db.js';
 import { shop, readBody } from './shop.js';
 import { enqueue } from './queue.js';
 
@@ -17,6 +18,37 @@ export function server(db, cfg, wake) {
           await db.query('SELECT 1');
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end('{"ok":true}');
+        }
+        if (req.method === 'GET' && req.url.startsWith('/internal/popular')) {
+          // Loopback only: the CCloud PWA on this server reads the bot's
+          // most-downloaded list through here. Nginx never proxies this path.
+          const ip = req.socket.remoteAddress || '';
+          if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+            res.writeHead(403);
+            return res.end();
+          }
+          const page = Math.min(9999, Math.max(0, Number(new URL(req.url, 'http://x').searchParams.get('page')) || 0));
+          const rows = await popular(db, cfg, 'all', 30, page, 24);
+          const more = rows.length > 24;
+          const top = rows.slice(0, 24);
+          const films = [];
+          if (top.length) {
+            const bodies = await db.query(
+              'SELECT film,body FROM catalog WHERE film IN (' + top.map(() => '?').join(',') + ')',
+              top.map((r) => r.film_key),
+            );
+            const byKey = new Map(bodies.map((r) => [r.film, r.body]));
+            for (const r of top) {
+              try {
+                const f = JSON.parse(open(cfg.key, 'film:' + r.film_key, byKey.get(r.film_key)));
+                films.push({ ...f, total: Number(r.total) });
+              } catch {
+                /* skip unreadable catalog rows */
+              }
+            }
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ films, more }));
         }
         if (req.url === '/telegram' && cfg.mode === 'webhook' && req.method === 'POST') {
           if (!equal(req.headers['x-telegram-bot-api-secret-token'], cfg.secret)) {

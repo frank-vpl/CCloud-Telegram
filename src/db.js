@@ -229,7 +229,7 @@ export async function finish(db, uid, film, r, success) {
       );
   });
 }
-export async function popular(db, cfg, kind, days, offset = 0) {
+export async function popular(db, cfg, kind, days, offset = 0, per = 8) {
   ensure(['m', 's', 'all'].includes(kind) && [0, 1, 7, 30].includes(days));
   const args = [];
   const criteria = [];
@@ -247,7 +247,7 @@ export async function popular(db, cfg, kind, days, offset = 0) {
     `SELECT t.film AS film_key,c.title AS name,t.total
     FROM (SELECT film, SUM(hits) AS total, MAX(day_key) AS last_seen FROM title_daily${filter} GROUP BY film) t
     INNER JOIN catalog c ON t.film=c.film
-    ORDER BY t.total DESC, t.last_seen DESC,t.film LIMIT 9 OFFSET ?`,
-    [...args, offset * 8],
+    ORDER BY t.total DESC, t.last_seen DESC,t.film LIMIT ? OFFSET ?`,
+    [...args, per + 1, offset * per],
   );
 }
