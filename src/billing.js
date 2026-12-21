@@ -136,7 +136,7 @@ export async function favTerms(db) {
   };
 }
 export function favCapacity(cfg, person) {
-  if (cfg.admins.includes(person.id)) return Infinity;
+  if (cfg.admins.includes(Number(person.id))) return Infinity;
   return (person.until_at > now() ? 50 : 30) + (Number(person.fav_extra) || 0);
 }
 export async function orderFav(db, cfg, uid, cardId) {
