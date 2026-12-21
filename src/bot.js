@@ -465,7 +465,13 @@ export function createBot({ db, cfg, tg, me, catalog }) {
           await rewardReferral(c).catch(() => {});
         }
         action =
-          arg === 'shop_code' ? 'code' : /^d_[ms]\d+$/.test(arg) ? 'view:' + arg.slice(2) : 'home';
+          arg === 'shop_code'
+            ? 'code'
+            : arg === 'buy'
+              ? 'buy'
+              : /^d_[ms]\d+$/.test(arg)
+                ? 'view:' + arg.slice(2)
+                : 'home';
       }
       else if (verb === 'search' && arg) return await browse(c, 'search', 0, 0, arg.slice(0, 90));
       else if (verb) action = verb;
