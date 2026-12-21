@@ -116,6 +116,21 @@ export function server(db, cfg, wake) {
               limit: r.limit ?? null,
             });
           }
+          if (req.method === 'POST' && req.url === '/internal/history') {
+            const data = JSON.parse((await readBody(req, 4096)).toString());
+            const me = await readSession(db, cfg, String(data.sid || ''));
+            if (!me) return json(401, { error: 'login' });
+            if (data.clear) {
+              await db.query('DELETE FROM received_titles WHERE uid=?', [me.uid]);
+              await db.query('DELETE FROM downloads WHERE uid=?', [me.uid]);
+              return json(200, { ok: true });
+            }
+            const film = String(data.film || '');
+            if (!/^[ms][1-9]\d{0,15}$/.test(film)) return json(400, { error: 'invalid' });
+            await db.query('DELETE FROM received_titles WHERE uid=? AND film=?', [me.uid, film]);
+            await db.query('DELETE FROM downloads WHERE uid=? AND film=?', [me.uid, film]);
+            return json(200, { ok: true });
+          }
           if (req.method === 'GET' && req.url.startsWith('/internal/history')) {
             const sid = new URL(req.url, 'http://x').searchParams.get('sid') || '';
             const me = await readSession(db, cfg, sid);
