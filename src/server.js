@@ -5,7 +5,7 @@
 
 import { createServer } from 'node:http';
 import { equal, report, PublicError, open, now } from './config.js';
-import { popular, reserve, finish, ensureUserCols, one } from './db.js';
+import { popular, reserve, finish, ensureUserCols, one, setting, localDay } from './db.js';
 import { favCapacity } from './billing.js';
 import * as catalog from './catalog.js';
 import { shop, readBody, redeem, readSession, dropSession } from './shop.js';
@@ -74,7 +74,25 @@ export function server(db, cfg, wake) {
           if (req.method === 'GET' && req.url.startsWith('/internal/session')) {
             const sid = new URL(req.url, 'http://x').searchParams.get('sid') || '';
             const me = await readSession(db, cfg, sid);
-            return me ? json(200, me) : json(401, { error: 'invalid' });
+            if (!me) return json(401, { error: 'invalid' });
+            await ensureUserCols(db);
+            const [person, daily, used, favs] = await Promise.all([
+              one(db, 'SELECT id,until_at,fav_extra FROM users WHERE id=?', [me.uid]),
+              setting(db, 'daily'),
+              one(db, 'SELECT COUNT(*) n FROM downloads WHERE uid=? AND day_key=?', [
+                me.uid,
+                localDay(cfg.timezone),
+              ]),
+              one(db, 'SELECT COUNT(*) n FROM favorites WHERE uid=?', [me.uid]),
+            ]);
+            const capacity = favCapacity(cfg, person);
+            return json(200, {
+              ...me,
+              dailyUsed: Number(used.n),
+              dailyLimit: Number(daily),
+              favCount: Number(favs.n),
+              favCapacity: capacity === Infinity ? null : capacity,
+            });
           }
           if (req.method === 'DELETE' && req.url.startsWith('/internal/session')) {
             const sid = new URL(req.url, 'http://x').searchParams.get('sid') || '';
