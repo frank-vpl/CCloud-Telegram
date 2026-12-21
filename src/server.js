@@ -197,9 +197,15 @@ export function server(db, cfg, wake) {
                 const count = (
                   await one(db, 'SELECT COUNT(*) n FROM favorites WHERE uid=?', [me.uid])
                 ).n;
-                if (!have && count >= capacity)
+                if (!have && count >= capacity) {
                   return json(200, { ok: false, full: true, count, capacity });
-                await new catalog.Catalog(db, cfg).get(film).catch(() => null);
+                }
+                const cat = new catalog.Catalog(db, cfg);
+                const known = await one(db, 'SELECT film FROM catalog WHERE film=?', [film]);
+                if (!known && payload.title)
+                  await cat
+                    .list('search', String(payload.title).slice(0, 90))
+                    .catch(() => null);
                 await db.query(
                   'INSERT IGNORE INTO favorites SELECT ?,film,? FROM catalog WHERE film=?',
                   [me.uid, now(), film],

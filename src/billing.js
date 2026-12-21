@@ -137,7 +137,7 @@ export async function favTerms(db) {
 }
 export function favCapacity(cfg, person) {
   if (cfg.admins.includes(Number(person.id))) return Infinity;
-  return (person.until_at > now() ? 50 : 30) + (Number(person.fav_extra) || 0);
+  return (person.until_at > now() ? 50 : 30) + Math.max(0, Number(person.fav_extra) || 0);
 }
 export async function orderFav(db, cfg, uid, cardId) {
   ensure((await payMethods(db)).card, 'پرداخت کارت‌به‌کارت در حال حاضر غیرفعال است.');
